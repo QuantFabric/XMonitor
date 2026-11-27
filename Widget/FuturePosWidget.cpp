@@ -81,7 +81,8 @@ void FuturePosWidget::OnReceivedOrderStatus(const QList<Message::PackMessage>& i
 {
     for(int i = 0; i < items.size(); i++)
     {
-        FMTLOG(fmtlog::INF, "FuturePosWidget::OnReceivedOrderStatus Account:{} Ticker:{}", items.at(i).OrderStatus.Account, items.at(i).OrderStatus.Ticker);
+        FMTLOG(fmtlog::INF, "FuturePosWidget::OnReceivedOrderStatus Account:{} Ticker:{} OrderRef:{} OrderStatus:{}", 
+                items.at(i).OrderStatus.Account, items.at(i).OrderStatus.Ticker, items.at(i).OrderStatus.OrderRef, items.at(i).OrderStatus.OrderStatus);
         UpdatePosition(items.at(i));
     }
 }

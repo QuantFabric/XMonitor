@@ -1004,7 +1004,7 @@ void OrderManagerWidget::UpdateOrderStatus(const Message::PackMessage& msg)
         data.append(m_AccountTickerSetMap);
         m_FilterWidget->SetDataRelationMap(data);
     }
-    FMTLOG(fmtlog::INF, "Account:{} Ticker:{} OrderStatus:{}", msg.OrderStatus.Account, msg.OrderStatus.Ticker, msg.OrderStatus.OrderStatus);
+    FMTLOG(fmtlog::INF, "Account:{} Ticker:{} OrderRef:{} OrderStatus:{}", msg.OrderStatus.Account, msg.OrderStatus.Ticker, msg.OrderStatus.OrderRef, msg.OrderStatus.OrderStatus);
 }
 
 void OrderManagerWidget::UpdateHangingOrderTable(const Message::TOrderStatus& OrderStatus)

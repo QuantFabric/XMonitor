@@ -36,41 +36,30 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
     QColor color;
     if(Message::ERiskReportType::ERISK_LIMIT == RiskReport.ReportType)
     {
-        if(QString(RiskReport.Ticker).isEmpty())
+        if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.8)
         {
-            if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.8)
-            {
-                // 橙红色 #FF4500
-                color = QColor("#FF4500");
-            }
-            else if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.6)
-            {
-                // 深橙色 #FF8C00
-                color = QColor("#FF8C00");
-            }
-            else 
-            {
-                // 深蓝绿色 #FF8C00
-                color = QColor("#00CED1");
-            }
+            // 橙红色 #FF4500
+            color = QColor("#FF4500");
         }
-        else
+        else if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.6)
         {
-            if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.8)
-            {
-                // 橙红色 #FF4500
-                color = QColor("#FF4500");
-            }
-            else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.6)
-            {
-                // 深橙色 #FF8C00
-                color = QColor("#FF8C00");
-            }
-            else 
-            {
-                // 深蓝绿色 #FF8C00
-                color = QColor("#00CED1");
-            }
+            // 深橙色 #FF8C00
+            color = QColor("#FF8C00");
+        }
+        else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.8)
+        {
+            // 橙红色 #FF4500
+            color = QColor("#FF4500");
+        }
+        else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.6)
+        {
+            // 深橙色 #FF8C00
+            color = QColor("#FF8C00");
+        }
+        else 
+        {
+            // 深蓝绿色 #FF8C00
+            color = QColor("#00CED1");
         }
     }
     else if(Message::ERiskReportType::ERISK_POSITION_LIMIT == RiskReport.ReportType)
@@ -109,17 +98,18 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
             color = QColor("#FF8C00");
         }
     }
-    else if(Message::ERiskReportType::ERISK_EVENTLOG == RiskReport.ReportType
-            && QString(RiskReport.Event).startsWith("SQL"))
+    else if(Message::ERiskReportType::ERISK_EVENTLOG == RiskReport.ReportType)
     {
-        // 深蓝绿色 #00CED1
-        color = QColor("#00CED1");
-    }
-    else if(Message::ERiskReportType::ERISK_EVENTLOG == RiskReport.ReportType
-            && QString(RiskReport.Event).startsWith("ErrorMsg"))
-    {
-        // 橙红色 #FF4500
-        color = QColor("#FF4500");
+        if(RiskReport.ErrorID > 0)
+        {
+            // 深橙色 #FF8C00
+            color = QColor("#FF8C00");
+        }
+        else
+        {
+            // 深蓝绿色 #FF8C00
+            color = QColor("#00CED1");
+        }
     }
     else
     {   
