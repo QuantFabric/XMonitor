@@ -36,22 +36,22 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
     QColor color;
     if(Message::ERiskReportType::ERISK_LIMIT == RiskReport.ReportType)
     {
-        if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.8)
+        if(RiskReport.OrderCount > RiskReport.OrderLimit)
         {
             // 橙红色 #FF4500
             color = QColor("#FF4500");
         }
-        else if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.6)
+        else if(RiskReport.OrderCount > RiskReport.OrderLimit * 0.8)
         {
             // 深橙色 #FF8C00
             color = QColor("#FF8C00");
         }
-        else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.8)
+        else if(RiskReport.CancelCount > RiskReport.CancelLimit)
         {
             // 橙红色 #FF4500
             color = QColor("#FF4500");
         }
-        else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.6)
+        else if(RiskReport.CancelCount > RiskReport.CancelLimit * 0.8)
         {
             // 深橙色 #FF8C00
             color = QColor("#FF8C00");
@@ -64,12 +64,12 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
     }
     else if(Message::ERiskReportType::ERISK_POSITION_LIMIT == RiskReport.ReportType)
     {
-        if(RiskReport.LongVolume > RiskReport.LongLimit * 0.8 || RiskReport.ShortVolume > RiskReport.ShortLimit * 0.8)
+        if(RiskReport.LongVolume > RiskReport.LongLimit || RiskReport.ShortVolume > RiskReport.ShortLimit)
         {
             // 橙红色 #FF4500
             color = QColor("#FF4500");
         }
-        else if(RiskReport.LongVolume > RiskReport.LongLimit * 0.6 || RiskReport.ShortVolume > RiskReport.ShortLimit * 0.6)
+        else if(RiskReport.LongVolume > RiskReport.LongLimit * 0.8 || RiskReport.ShortVolume > RiskReport.ShortLimit * 0.8)
         {
             // 深橙色 #FF8C00
             color = QColor("#FF8C00");
