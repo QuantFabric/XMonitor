@@ -36,7 +36,7 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
     QColor color;
     if(Message::ERiskReportType::ERISK_LIMIT == RiskReport.ReportType)
     {
-        if(RiskReport.OrderCount > RiskReport.OrderLimit)
+        if(RiskReport.OrderCount >= RiskReport.OrderLimit)
         {
             // 橙红色 #FF4500
             color = QColor("#FF4500");
@@ -46,7 +46,7 @@ static QColor GetRiskReportColor(const Message::TRiskReport& RiskReport)
             // 深橙色 #FF8C00
             color = QColor("#FF8C00");
         }
-        else if(RiskReport.CancelCount > RiskReport.CancelLimit)
+        else if(RiskReport.CancelCount >= RiskReport.CancelLimit)
         {
             // 橙红色 #FF4500
             color = QColor("#FF4500");
