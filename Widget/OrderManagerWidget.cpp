@@ -97,6 +97,8 @@ void OrderManagerWidget::OnSendOrder()
     QComboBox* TickerCombo = new QComboBox;
     TickerCombo->setEditable(true);
     TickerCombo->setFixedWidth(120);
+    QRegularExpression rx("^[A-Za-z0-9]*$");
+    TickerCombo->lineEdit()->setValidator(new QRegularExpressionValidator(rx, TickerCombo));
     formLayout->addRow("Ticker: ", TickerCombo);
     connect(accountCombo, &QComboBox::currentTextChanged,
             [ & ](const QString & text)
@@ -148,10 +150,15 @@ void OrderManagerWidget::OnSendOrder()
     engineCombo->addItems(QStringList() << "None" << "TraderOrder");
     formLayout->addRow("Engine: ", engineCombo);
     QLineEdit* priceEdit = new QLineEdit;
+    QDoubleValidator* validator = new QDoubleValidator(-100000000.0, 100000000.0, 3, priceEdit);
+    validator->setNotation(QDoubleValidator::StandardNotation);  // 禁用科学计数法
+    priceEdit->setValidator(validator);
     formLayout->addRow("Price: ", priceEdit);
     QLineEdit* volumeEdit = new QLineEdit;
+    volumeEdit->setValidator(new QIntValidator(0, 999999, volumeEdit));
     formLayout->addRow("Volume: ", volumeEdit);
     QLineEdit* countEdit = new QLineEdit;
+    countEdit->setValidator(new QIntValidator(0, 100, countEdit));
     countEdit->setText("1");
     formLayout->addRow("Count: ", countEdit);
     QDialogButtonBox* buttonBox = new QDialogButtonBox;

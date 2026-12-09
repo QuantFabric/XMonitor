@@ -27,6 +27,9 @@
 #include <QMessageBox>
 #include <QCoreApplication>
 #include <QIntValidator>
+#include <QDoubleValidator>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
 
 #include "FMTLogger.hpp"
 #include "PackMessage.hpp"
