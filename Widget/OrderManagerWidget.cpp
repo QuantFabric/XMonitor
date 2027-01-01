@@ -1,3 +1,5 @@
+#include "TimeUtil.hpp"
+
 #include "OrderManagerWidget.h"
 
 
@@ -1244,7 +1246,7 @@ void OrderManagerWidget::CancelOrderDialog(const QString& account, const QString
                 }
                 (*NewModelRow)[17]->setText(-1);
                 (*NewModelRow)[18]->setText("Force End Order");
-                (*NewModelRow)[24]->setText(Utils::getCurrentTimeUs() + 11);
+                (*NewModelRow)[24]->setText(TimeUtil::GetCurrentTimeUs() + 11);
                 m_HistoryOrderTableModel->appendRow(NewModelRow);
                 m_HangingOrderTableModel->deleteRow(ModelRow, true);
                 m_HangingOrderMap.erase(it);

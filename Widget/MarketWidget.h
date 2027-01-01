@@ -45,14 +45,12 @@ protected:
     void InitFilterWidget();
     void InitMarketTableView();
     void InitKCustomPlot();
+    void RefreshKCustomPlot(const QString& Colo, const QString& Ticker);
     void UpdateFutureData(const Message::PackMessage& data);
-    void UpdateSpotData(const Message::PackMessage& data);
-    void AppendRow(QString Colo, const MarketData::TFutureMarketData& msg);
-    void UpdateRow(QString Colo, const MarketData::TFutureMarketData& msg);
+    void AppendRow(QString Colo, const Message::TFutureMarketData& msg);
+    void UpdateRow(QString Colo, const Message::TFutureMarketData& msg);
 protected slots:
     void OnReceivedFutureData(const QList<Message::PackMessage>&);
-    void OnReceivedSpotData(const QList<Message::PackMessage>&);
-    void OnReceivedStockData(const QList<Message::PackMessage>&);
     void OnFilterTable(const QVector<QStringList>& filter);
     void OnClicked(const QModelIndex&);
 protected:
@@ -66,9 +64,11 @@ protected:
     QMap<QString, FinTechUI::XTableModelRow*> m_ColoTickerModelRowMap;
     QMap<QString, QStringList> m_ColoTickerSetMap;
     int m_ReplotTimer;
-    QMap<QString, QVector<double>> m_ColoTickerTickMap; // Colo + Ticker, Tick
+    QMap<QString, QVector<double>> m_ColoTickerTickMap; // Colo + Ticker, MarketTime
     QMap<QString, QVector<double>> m_ColoTickerPriceMap; // Colo + Ticker, LastPrice
-    QMap<QString, MarketData::TFutureMarketData> m_ColoTickerMarketDataMap;
+    QMap<QString, qint64> m_ColoTickerLastTimeOfDayMap;
+    QMap<QString, qint64> m_ColoTickerTimeOffsetMap;
+    QMap<QString, Message::TFutureMarketData> m_ColoTickerMarketDataMap;
     QCustomPlot* m_KCustomPlot;
     QCPTextElement* m_TextElement;
 };

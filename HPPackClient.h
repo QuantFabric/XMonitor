@@ -22,7 +22,7 @@
 #include "HPSocket4C.h"
 #include "PackMessage.hpp"
 #include "FMTLogger.hpp"
-#include "LockFreeQueue.hpp"
+#include "PerfUtil.hpp"
 
 class HPPackClient: public QObject
 {
@@ -60,7 +60,7 @@ protected:
     static En_HP_HandleResult __stdcall OnReceive(HP_Client pSender, HP_CONNID dwConnID, const BYTE *pData, int iLength);
     static En_HP_HandleResult __stdcall OnClose(HP_Client pSender, HP_CONNID dwConnID, En_HP_SocketOperation enOperation, int iErrorCode);
 public:
-    static Utils::LockFreeQueue<Message::PackMessage> m_PackMessageQueue;
+    static PerfUtil::LockFreeQueue<Message::PackMessage> m_PackMessageQueue;
 private:
     std::string m_ServerIP;// XServer IP
     unsigned int m_ServerPort;// XServer Port

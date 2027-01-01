@@ -5,7 +5,7 @@ MainWindow::MainWindow(const std::string& configPath, QWidget *parent): QWidget(
 {
     m_LoadStatus = false;
     std::string errorString;
-    if(Utils::LoadXMonitorConfig(configPath.c_str(), m_XMonitorConfig, errorString))
+    if(ConfigUtil::LoadXMonitorConfig(configPath.c_str(), m_XMonitorConfig, errorString))
     {
         FMTLOG(fmtlog::INF, "LoadXMonitorConfig successed, XServerIP:{} XServerPort:{} ", m_XMonitorConfig.XServerIP, m_XMonitorConfig.XServerPort);
     }
@@ -48,14 +48,6 @@ void MainWindow::LoadPlugins()
             SIGNAL(ReceivedFutureData(const QList<Message::PackMessage>&)),
             m_MarketWidget,
             SLOT(OnReceivedFutureData(const QList<Message::PackMessage>&)));
-        connect(m_HPPackClient,
-            SIGNAL(ReceivedSpotData(const QList<Message::PackMessage>&)),
-            m_MarketWidget,
-            SLOT(OnReceivedSpotData(const QList<Message::PackMessage>&)));
-        connect(m_HPPackClient,
-            SIGNAL(ReceivedStockData(const QList<Message::PackMessage>&)),
-            m_MarketWidget,
-            SLOT(OnReceivedStockData(const QList<Message::PackMessage>&)));
     }
 
     if(m_Plugins.contains(PLUGIN_EVENTLOG))
@@ -94,7 +86,7 @@ void MainWindow::LoadPlugins()
 
     std::unordered_map<int, std::string> StrategyPropertyMap;
     std::string errorString;
-    bool ok = Utils::LoadStrategyProperty(m_XMonitorConfig.StrategyPropertyPath.c_str(), StrategyPropertyMap, errorString);
+    bool ok = ConfigUtil::LoadStrategyProperty(m_XMonitorConfig.StrategyPropertyPath.c_str(), StrategyPropertyMap, errorString);
     if(!ok)
     {
         FMTLOG(fmtlog::ERR, "MainWindow::LoadPlugins StrategyPropertyPath:{} errorString:{}", 

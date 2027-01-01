@@ -14,7 +14,7 @@
 #include <QScreen>
 #include <QGuiApplication>
 #include "PackMessage.hpp"
-#include "YMLConfig.hpp"
+#include "ConfigUtil.hpp"
 #include "FMTLogger.hpp"
 #include "FinTechUI/DragTabWidget/DragTabWidget.hpp"
 #include "HPPackClient.h"
@@ -49,7 +49,7 @@ private:
     FuturePosWidget* m_FuturePosWidget;
     StockPosWidget* m_StockPosWidget;
 
-    Utils::XMonitorConfig m_XMonitorConfig;
+    ConfigUtil::XMonitorConfig m_XMonitorConfig;
     QString m_UserName;
     QString m_PassWord;
     bool m_LoadStatus;

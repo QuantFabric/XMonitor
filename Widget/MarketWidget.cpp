@@ -1,4 +1,44 @@
+#include "PackMessage.hpp"
+
 #include "MarketWidget.h"
+
+#include <QDateTime>
+#include <QTime>
+
+namespace
+{
+const qint64 MillisecondsPerDay = 24LL * 60 * 60 * 1000;
+
+bool ParseMarketTime(const Message::TFutureMarketData& data, qint64& timeOfDayMilliseconds)
+{
+    if(data.MillSec < 0 || data.MillSec > 999)
+    {
+        return false;
+    }
+
+    const int length = qstrnlen(data.UpdateTime, sizeof(data.UpdateTime));
+    const QString updateTime = QString::fromLatin1(data.UpdateTime, length).trimmed();
+    const QTime time = QTime::fromString(updateTime, QStringLiteral("HH:mm:ss"));
+    if(!time.isValid())
+    {
+        return false;
+    }
+
+    timeOfDayMilliseconds = (static_cast<qint64>(time.hour()) * 60 * 60
+                             + static_cast<qint64>(time.minute()) * 60
+                             + time.second()) * 1000
+                            + data.MillSec;
+    return true;
+}
+
+double MarketTimeKey(qint64 timeOffsetMilliseconds, qint64 timeOfDayMilliseconds)
+{
+    // A synthetic UTC date lets QCPAxisTickerDateTime format time-of-day ticks
+    // without depending on the workstation time zone.
+    static const double baseSeconds = QDateTime(QDate(2000, 1, 1), QTime(0, 0), Qt::UTC).toMSecsSinceEpoch() / 1000.0;
+    return baseSeconds + (timeOffsetMilliseconds + timeOfDayMilliseconds) / 1000.0;
+}
+} // namespace
 
 MarketWidget::MarketWidget(QWidget *parent) : FinTechUI::TabPageWidget(parent)
 {
@@ -44,7 +84,7 @@ void MarketWidget::InitFilterWidget()
 void MarketWidget::InitMarketTableView()
 {
     QStringList headerData;
-    headerData << "Colo" << "Exchange" << "Ticker" << "Tick" << "MarketTime" << "LastPrice" << "Volume" << "Change" << "Chg" << "PreSettPrice" << "PreClosePrice"
+    headerData << "Colo" << "Exchange" << "Ticker" << "MarketTime" << "LastPrice" << "Volume" << "Change" << "Chg" << "PreSettPrice" << "PreClosePrice"
                << "BidPrice1" << "BidVolume1" << "AskPrice1" << "AskVolume1" << "OpenPrice" << "HighestPrice" 
                << "LowestPrice" << "UpperLimitPrice" << "LowerLimitPrice" << "UpdateTime";
     m_MarketTableView = new QTableView;
@@ -66,7 +106,6 @@ void MarketWidget::InitMarketTableView()
     m_MarketTableView->setColumnWidth(column++, 80);
     m_MarketTableView->setColumnWidth(column++, 80);
     m_MarketTableView->setColumnWidth(column++, 80);
-    m_MarketTableView->setColumnWidth(column++, 70);
     m_MarketTableView->setColumnWidth(column++, 120);
     m_MarketTableView->setColumnWidth(column++, 90);
     m_MarketTableView->setColumnWidth(column++, 70);
@@ -105,6 +144,10 @@ void MarketWidget::InitKCustomPlot()
     m_KCustomPlot->xAxis->setBasePen(QPen(Qt::white, 1));  // 轴线画笔
     m_KCustomPlot->xAxis->setTickPen(QPen(Qt::white, 1));  // 轴刻度线画笔
     m_KCustomPlot->xAxis->setSubTickPen(QPen(Qt::white, 1)); // 轴子刻度线画笔
+    QSharedPointer<QCPAxisTickerDateTime> timeTicker(new QCPAxisTickerDateTime);
+    timeTicker->setDateTimeSpec(Qt::UTC);
+    timeTicker->setDateTimeFormat(QStringLiteral("HH:mm:ss.zzz"));
+    m_KCustomPlot->xAxis->setTicker(timeTicker);
     m_KCustomPlot->xAxis->setTickLabelColor(Qt::white);  // 轴刻度文字颜色
     m_KCustomPlot->xAxis->setLabelColor(Qt::white);   // 轴标签颜色
     m_KCustomPlot->yAxis->setBasePen(QPen(Qt::white, 1));  // 轴线画笔
@@ -140,10 +183,6 @@ void MarketWidget::InitKCustomPlot()
 
 void MarketWidget::UpdateFutureData(const Message::PackMessage& data)
 {
-    if(data.FutureMarketData.Tick < 0)
-    {
-        return;
-    }
     QString Colo = data.FutureMarketData.Colo;
     QString Ticker = data.FutureMarketData.Ticker;
     if(Ticker.isEmpty())
@@ -161,30 +200,8 @@ void MarketWidget::UpdateFutureData(const Message::PackMessage& data)
     }
 }
 
-void MarketWidget::UpdateSpotData(const Message::PackMessage& data)
-{
-    if(data.SpotMarketData.Tick < 0)
-    {
-        return;
-    }
-    QString Colo = data.SpotMarketData.Colo;
-    QString Ticker = data.SpotMarketData.Ticker;
-    if(Ticker.isEmpty())
-    {
-        return;
-    }
-    QString Key = Colo + ":" + Ticker;
-    if(m_ColoTickerModelRowMap.contains(Key))
-    {
-        UpdateRow(Colo, data.FutureMarketData);
-    }
-    else
-    {
-        AppendRow(Colo, data.FutureMarketData);
-    }
-}
 
-void MarketWidget::AppendRow(QString Colo, const MarketData::TFutureMarketData& data)
+void MarketWidget::AppendRow(QString Colo, const Message::TFutureMarketData& data)
 {
     FinTechUI::XTableModelRow* ModelRow = new FinTechUI::XTableModelRow;
     FinTechUI::XTableModelItem* ColoItem = new FinTechUI::XTableModelItem(Colo);
@@ -193,8 +210,6 @@ void MarketWidget::AppendRow(QString Colo, const MarketData::TFutureMarketData& 
     ModelRow->push_back(ExchangeIDItem);
     FinTechUI::XTableModelItem* TickerItem = new FinTechUI::XTableModelItem(data.Ticker);
     ModelRow->push_back(TickerItem);
-    FinTechUI::XTableModelItem* TickItem = new FinTechUI::XTableModelItem(data.Tick, Qt::AlignRight | Qt::AlignVCenter);
-    ModelRow->push_back(TickItem);
     char buffer[32] = {0};
     sprintf(buffer, "%s.%03d000", data.UpdateTime, data.MillSec);
     FinTechUI::XTableModelItem* MarketTimeItem = new FinTechUI::XTableModelItem(buffer);
@@ -236,10 +251,10 @@ void MarketWidget::AppendRow(QString Colo, const MarketData::TFutureMarketData& 
     sprintf(buffer, "%.3f", data.OpenPrice);
     FinTechUI::XTableModelItem* OpenPricetem = new FinTechUI::XTableModelItem(buffer, Qt::AlignRight | Qt::AlignVCenter);
     ModelRow->push_back(OpenPricetem);
-    sprintf(buffer, "%.3f", data.HighestPrice);
+    sprintf(buffer, "%.3f", data.HighPrice);
     FinTechUI::XTableModelItem* HighestPricetem = new FinTechUI::XTableModelItem(buffer, Qt::AlignRight | Qt::AlignVCenter);
     ModelRow->push_back(HighestPricetem);
-    sprintf(buffer, "%.3f", data.LowestPrice);
+    sprintf(buffer, "%.3f", data.LowPrice);
     FinTechUI::XTableModelItem* LowestPricetem = new FinTechUI::XTableModelItem(buffer, Qt::AlignRight | Qt::AlignVCenter);
     ModelRow->push_back(LowestPricetem);
     sprintf(buffer, "%.3f", data.UpperLimitPrice);
@@ -248,7 +263,7 @@ void MarketWidget::AppendRow(QString Colo, const MarketData::TFutureMarketData& 
     sprintf(buffer, "%.3f", data.LowerLimitPrice);
     FinTechUI::XTableModelItem* LowerLimitPricetem = new FinTechUI::XTableModelItem(buffer, Qt::AlignRight | Qt::AlignVCenter);
     ModelRow->push_back(LowerLimitPricetem);
-    FinTechUI::XTableModelItem* UpdateTimetem = new FinTechUI::XTableModelItem(data.RecvLocalTime + 11, Qt::AlignLeft | Qt::AlignVCenter);
+    FinTechUI::XTableModelItem* UpdateTimetem = new FinTechUI::XTableModelItem(data.RecvMarketTime + 11, Qt::AlignLeft | Qt::AlignVCenter);
     ModelRow->push_back(UpdateTimetem);
 
     FinTechUI::XTableModel::setRowBackgroundColor(ModelRow, QColor("#00CED1"));
@@ -272,45 +287,39 @@ void MarketWidget::AppendRow(QString Colo, const MarketData::TFutureMarketData& 
     }
 }
 
-void MarketWidget::UpdateRow(QString Colo, const MarketData::TFutureMarketData& data)
+void MarketWidget::UpdateRow(QString Colo, const Message::TFutureMarketData& data)
 {
-    if(data.Tick < 0)
-    {
-        return;
-    }
     QString Ticker = data.Ticker;
     QString Key = Colo + ":" + Ticker;
     FinTechUI::XTableModelRow* ModelRow = m_ColoTickerModelRowMap[Key];
-
-    (*ModelRow)[3]->setText(data.Tick);
     char buffer[32] = {0};
     sprintf(buffer, "%s.%03d000", data.UpdateTime, data.MillSec);
-    (*ModelRow)[4]->setText(buffer);
+    (*ModelRow)[3]->setText(buffer);
     sprintf(buffer, "%.3f", data.LastPrice);
-    (*ModelRow)[5]->setText(buffer);
-    (*ModelRow)[6]->setText(data.Volume);
-    (*ModelRow)[7]->setText(data.LastPrice - data.PreSettlementPrice);
+    (*ModelRow)[4]->setText(buffer);
+    (*ModelRow)[5]->setText(data.Volume);
+    (*ModelRow)[6]->setText(data.LastPrice - data.PreSettlementPrice);
     sprintf(buffer, "%.2f%%", (data.LastPrice - data.PreSettlementPrice) / data.PreSettlementPrice * 100);
-    (*ModelRow)[8]->setText(buffer);
+    (*ModelRow)[7]->setText(buffer);
     if(data.LastPrice - data.PreSettlementPrice > 0)
     {
-        (*ModelRow)[8]->setForeground(Qt::red);
+        (*ModelRow)[7]->setForeground(Qt::red);
     }
     else
     {
-        (*ModelRow)[8]->setForeground(Qt::green);
+        (*ModelRow)[7]->setForeground(Qt::green);
     }
     sprintf(buffer, "%.3f", data.BidPrice1);
-    (*ModelRow)[11]->setText(buffer);
-    (*ModelRow)[12]->setText(data.BidVolume1);
+    (*ModelRow)[10]->setText(buffer);
+    (*ModelRow)[11]->setText(data.BidVolume1);
     sprintf(buffer, "%.3f", data.AskPrice1);
-    (*ModelRow)[13]->setText(buffer);
-    (*ModelRow)[14]->setText(data.AskVolume1);
-    sprintf(buffer, "%.3f", data.HighestPrice);
+    (*ModelRow)[12]->setText(buffer);
+    (*ModelRow)[13]->setText(data.AskVolume1);
+    sprintf(buffer, "%.3f", data.HighPrice);
+    (*ModelRow)[15]->setText(buffer);
+    sprintf(buffer, "%.3f", data.LowPrice);
     (*ModelRow)[16]->setText(buffer);
-    sprintf(buffer, "%.3f", data.LowestPrice);
-    (*ModelRow)[17]->setText(buffer);
-    (*ModelRow)[20]->setText(data.RecvLocalTime + 11);
+    (*ModelRow)[19]->setText(data.RecvMarketTime + 11);
 
     m_MarketTableModel->updateRow(ModelRow);
 }
@@ -320,42 +329,30 @@ void MarketWidget::OnReceivedFutureData(const QList<Message::PackMessage>& items
     for(int i = 0; i < items.size(); i++)
     {
         UpdateFutureData(items.at(i));
-        FMTLOG(fmtlog::INF, "MarketWidget::OnReceivedFutureData Ticker:{} Tick:{}", items.at(i).FutureMarketData.Ticker, items.at(i).FutureMarketData.Tick);
+        FMTLOG(fmtlog::INF, "MarketWidget::OnReceivedFutureData Ticker:{}", items.at(i).FutureMarketData.Ticker);
         QString Colo = items.at(i).FutureMarketData.Colo;
         QString Ticker = items.at(i).FutureMarketData.Ticker;
         QString Key = Colo + ":" + Ticker;
+        m_ColoTickerMarketDataMap[Key] = items.at(i).FutureMarketData;
+
+        qint64 timeOfDayMilliseconds = 0;
+        if(!ParseMarketTime(items.at(i).FutureMarketData, timeOfDayMilliseconds))
+        {
+            continue;
+        }
+
+        qint64& timeOffsetMilliseconds = m_ColoTickerTimeOffsetMap[Key];
+        const auto lastTimeIt = m_ColoTickerLastTimeOfDayMap.find(Key);
+        if(lastTimeIt != m_ColoTickerLastTimeOfDayMap.end() && timeOfDayMilliseconds < lastTimeIt.value())
+        {
+            timeOffsetMilliseconds += MillisecondsPerDay;
+        }
+        m_ColoTickerLastTimeOfDayMap[Key] = timeOfDayMilliseconds;
+
         QVector<double>& Ticks = m_ColoTickerTickMap[Key];
-        Ticks.append(items.at(i).FutureMarketData.Tick);
+        Ticks.append(MarketTimeKey(timeOffsetMilliseconds, timeOfDayMilliseconds));
         QVector<double>& Prices = m_ColoTickerPriceMap[Key];
         Prices.append(items.at(i).FutureMarketData.LastPrice);
-
-        m_ColoTickerMarketDataMap[Key] = items.at(i).FutureMarketData;
-    }
-}
-
-void MarketWidget::OnReceivedSpotData(const QList<Message::PackMessage>& items)
-{
-    for(int i = 0; i < items.size(); i++)
-    {
-        UpdateSpotData(items.at(i));
-        FMTLOG(fmtlog::INF, "MarketWidget::OnReceivedSpotData Ticker:{} Tick:{}", items.at(i).FutureMarketData.Ticker, items.at(i).FutureMarketData.Tick);
-        QString Colo = items.at(i).FutureMarketData.Colo;
-        QString Ticker = items.at(i).FutureMarketData.Ticker;
-        QString Key = Colo + ":" + Ticker;
-        QVector<double>& Ticks = m_ColoTickerTickMap[Key];
-        Ticks.append(items.at(i).FutureMarketData.Tick);
-        QVector<double>& Prices = m_ColoTickerPriceMap[Key];
-        Prices.append(items.at(i).FutureMarketData.LastPrice);
-
-        m_ColoTickerMarketDataMap[Key] = items.at(i).FutureMarketData;
-    }
-}
-
-void MarketWidget::OnReceivedStockData(const QList<Message::PackMessage>& items)
-{
-    for(int i = 0; i < items.size(); i++)
-    {
-        FMTLOG(fmtlog::INF, "MarketWidget::OnReceivedStockData Tick:{}", items.at(i).StockMarketData.Tick);
     }
 }
 
@@ -376,16 +373,7 @@ void MarketWidget::OnClicked(const QModelIndex& index)
     QString Colo = m_MarketProxyModel->index(row, 0).data().toString();
     QString Ticker = m_MarketProxyModel->index(row, 2).data().toString();
     m_TextElement->setText(Ticker);
-    
-    QString Key = Colo + ":" + Ticker;
-    QVector<double>& Ticks = m_ColoTickerTickMap[Key];
-    QVector<double>& Prices = m_ColoTickerPriceMap[Key];
-    MarketData::TFutureMarketData& data = m_ColoTickerMarketDataMap[Key];
-    // replot CustomPlot
-    m_KCustomPlot->xAxis->setRange(0, data.TotalTick);
-    m_KCustomPlot->yAxis->setRange(data.LowestPrice - 10, data.HighestPrice + 10);
-    m_KCustomPlot->graph(0)->setData(Ticks, Prices);
-    m_KCustomPlot->replot(QCustomPlot::rpQueuedReplot);
+    RefreshKCustomPlot(Colo, Ticker);
 }
 
 void MarketWidget::timerEvent(QTimerEvent *event)
@@ -402,14 +390,50 @@ void MarketWidget::timerEvent(QTimerEvent *event)
         QString Ticker = m_MarketProxyModel->index(row, 2).data().toString();
         m_TextElement->setText(Ticker);
 
-        QString Key = Colo + ":" + Ticker;
-        QVector<double>& Ticks = m_ColoTickerTickMap[Key];
-        QVector<double>& Prices = m_ColoTickerPriceMap[Key];
-        MarketData::TFutureMarketData& data = m_ColoTickerMarketDataMap[Key];
-        // replot CustomPlot
-        m_KCustomPlot->xAxis->setRange(0, data.TotalTick);
-        m_KCustomPlot->yAxis->setRange(data.LowestPrice - 10, data.HighestPrice + 10);
-        m_KCustomPlot->graph(0)->setData(Ticks, Prices);
-        m_KCustomPlot->replot(QCustomPlot::rpQueuedReplot);
+        RefreshKCustomPlot(Colo, Ticker);
     }
+}
+
+void MarketWidget::RefreshKCustomPlot(const QString& Colo, const QString& Ticker)
+{
+    const QString Key = Colo + ":" + Ticker;
+    const auto ticksIt = m_ColoTickerTickMap.constFind(Key);
+    const auto pricesIt = m_ColoTickerPriceMap.constFind(Key);
+    const bool hasData = ticksIt != m_ColoTickerTickMap.constEnd()
+                         && pricesIt != m_ColoTickerPriceMap.constEnd()
+                         && !ticksIt.value().isEmpty()
+                         && ticksIt.value().size() == pricesIt.value().size();
+
+    if(!hasData)
+    {
+        m_KCustomPlot->graph(0)->setData(QVector<double>(), QVector<double>());
+        m_KCustomPlot->xAxis->setRange(MarketTimeKey(0, 0), 1.0);
+        m_KCustomPlot->replot(QCustomPlot::rpQueuedReplot);
+        return;
+    }
+
+    const QVector<double>& ticks = ticksIt.value();
+    const QVector<double>& prices = pricesIt.value();
+    double minimumTime = ticks.first();
+    double maximumTime = ticks.first();
+    for(int i = 1; i < ticks.size(); ++i)
+    {
+        minimumTime = qMin(minimumTime, ticks.at(i));
+        maximumTime = qMax(maximumTime, ticks.at(i));
+    }
+    if(minimumTime == maximumTime)
+    {
+        maximumTime += 0.001;
+    }
+
+    m_KCustomPlot->graph(0)->setData(ticks, prices);
+    m_KCustomPlot->xAxis->setRange(minimumTime, maximumTime);
+
+    const auto marketDataIt = m_ColoTickerMarketDataMap.constFind(Key);
+    if(marketDataIt != m_ColoTickerMarketDataMap.constEnd())
+    {
+        const Message::TFutureMarketData& data = marketDataIt.value();
+        m_KCustomPlot->yAxis->setRange(data.LowPrice - 10, data.HighPrice + 10);
+    }
+    m_KCustomPlot->replot(QCustomPlot::rpQueuedReplot);
 }

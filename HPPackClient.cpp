@@ -1,6 +1,6 @@
 #include "HPPackClient.h"
 
-Utils::LockFreeQueue<Message::PackMessage> HPPackClient::m_PackMessageQueue(1 << 15);
+PerfUtil::LockFreeQueue<Message::PackMessage> HPPackClient::m_PackMessageQueue(1 << 15);
 bool HPPackClient::m_IsConnected = false;
 int HPPackClient::m_UUID = 0;
 
@@ -96,8 +96,6 @@ void HPPackClient::WorkFunc()
             prevTimeStamp =  QDateTime::currentMSecsSinceEpoch();
         }
         QList<Message::PackMessage> FutureDataList;
-        QList<Message::PackMessage> SpotDataList;
-        QList<Message::PackMessage> StockDataList;
         QList<Message::PackMessage> EventLogList;
         QList<Message::PackMessage> ExecuteReportList;
         QList<Message::PackMessage> RiskReportList;
@@ -177,14 +175,6 @@ void HPPackClient::WorkFunc()
             {
                 FutureDataList.append(msg);
             }
-            else if(msg.MessageType == Message::EMessageType::ESpotMarketData)
-            {
-                SpotDataList.append(msg);
-            }
-            else if(msg.MessageType == Message::EMessageType::EStockMarketData)
-            {
-                StockDataList.append(msg);
-            }
         }
         if(EventLogList.size() > 0)
         {
@@ -205,14 +195,6 @@ void HPPackClient::WorkFunc()
         if(FutureDataList.size() > 0)
         {
             emit ReceivedFutureData(FutureDataList);
-        }
-        if(SpotDataList.size() > 0)
-        {
-            emit ReceivedSpotData(SpotDataList);
-        }
-        if(StockDataList.size() > 0)
-        {
-            emit ReceivedStockData(StockDataList);
         }
         if(FutureOrderStatusList.size() > 0)
         {
